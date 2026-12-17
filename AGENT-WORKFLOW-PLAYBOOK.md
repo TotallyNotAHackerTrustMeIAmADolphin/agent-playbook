@@ -57,7 +57,9 @@ Single-writer projects (P5) skip the builder role: section 1.
    owner's skills, or by hand when the owner is away (section 3).
 1. **Pick** the next unassigned `ready-for-agent` ticket without an open blocker, in dependency
    order, whose `Files:` line (A5) overlaps no running builder's. Claim it before the dispatch
-   (`gh issue edit <n> --add-assignee @me`); unassign it when it is parked.
+   (`gh issue edit <n> --add-assignee @me`); unassign it when it is parked. Tiny tickets (a few
+   changed lines each, same class, adjacent `Files:`) go to one builder in one PR, `closes #a, closes #b`,
+   the dispatch description naming the first. Why: each PR pays a builder start-up and a review.
 2. **Verify it is unbuilt** after `git fetch -q origin`, against `origin/main`, never a local
    HEAD: per acceptance item `git log origin/main --grep '#<n>'`, `git grep <symbol> origin/main`.
    Close what is merged; dispatch only the gaps. Why: issue state lags merged work, and items
@@ -94,6 +96,7 @@ Single-writer projects (P5) skip the builder role: section 1.
 [ ] ready-for-agent issues: list; verify each against main (step 2); dispatch the best.
 [ ] Merged tickets: every low note fixed before the merge or ticketed as new knowledge (section 5).
 [ ] hygiene.sh and check-setup.sh run in the last 7 days (section 8, item 8; section 12)?
+[ ] Context large and nothing in flight? Hand-off, then /clear (section 9) while the cache is warm.
 [ ] Known-red list: every entry has an owned ticket (section 7); test/lint debt, mutation gaps, doc drift.
 [ ] Architecture audit by an auditor agent (codebase-design); propose
     /mattpocock-skills:improve-codebase-architecture or /mattpocock-skills:retro to the owner.
@@ -369,7 +372,7 @@ faster than builders emptied it; the reviewer's base may be stale.
 |---|---|---|
 | docs | only `*.md` that no program or LLM reads at runtime | Coordinator reads the diff; no review agent, no CI, no deploy |
 | config values | only existing numbers and texts (thresholds, labels, list entries) in config files, each with a test that asserts its effect, named in the PR body; no boolean, enum or other value that selects a code path; nothing named in P9 or the enforcement table, no permission, allow, deny or egress list; no new key, code or script; nothing on the critical list | Coordinator reads the diff; batch CI; deploy in window |
-| config/ops | config, ops scripts, service units; no core code | 1 review; batch CI; deploy in window; scripted dry-run |
+| config/ops | config, ops scripts, service units; no core code | 1 review, or the coordinator reads the diff when it is 20 changed lines or fewer and touches no logic, permission or guard (uncalibrated, the escape metric tests it); batch CI; deploy in window; scripted dry-run |
 | core | core code outside the critical set | 1 review; batch CI; scripted rehearsal if you have one |
 | critical | irreversible, security- or safety-relevant, text an LLM reads (prompts, `CLAUDE.md`, agent definitions), scripts that write production data | 1 review **with mutation tests in a sandbox** (for text instead: a review against this playbook and the code it steers; no rehearsal); batch CI; a bespoke rehearsal when the plain one misses the new behaviour |
 
@@ -521,7 +524,7 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
    compensate: a pre-push hook in the common git
    dir rejecting non-fast-forward and direct pushes to `main`, an agent token without admin
    rights, and a regular check that `origin/main` moved only through squash commits `(#N)`.
-1. **One ticket per PR**, in its own worktree on a fresh branch off `origin/main`.
+1. **One ticket per PR** (tiny tickets batched at pick: Core, step 1), in its own worktree on a fresh branch off `origin/main`.
 2. **Closing keywords, one per issue:** `closes #103, closes #104` (`closes #103, #104` closes only
    #103); `Refs #n` for partial delivery. Keywords fire only toward the default branch, also from
    commit messages and the squash body, so never put one next to a number in prose ("does not fix #12" closes #12; write "leaves
@@ -616,7 +619,7 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
 | Tokens per ticket | Python 3 (`python` on Windows): `python3 docs/playbook/plugin/scripts/ticket-usage.py`: tokens processed (a relative gauge, not cost) by every sub-agent whose description starts with `#<n>` (section 4), from the transcripts on this machine that Claude Code has not yet cleaned up; it reports what it could not attribute. Single writer: it counts only the review and research agents | Flag above 3 × median (the script marks it) |
 | Tokens per action | `ticket-usage.py --by-action [--ticket <n>]`: per tool (shell tools by command) the result tokens and how often later calls re-read them, plus the results re-read most; without `--ticket` it also reads the sessions' own transcripts. Before a sweep or after a HIGH ticket: the top rows name the rule to change (a whole-file read, a long log, a verbose command). A long log stays in context: +15% (750 tokens) to +64% (5,000) over the next 6 turns (n=2), so pipe noisy output through `tail` or a summary | Track the top 3 actions' share |
 | Review rounds per PR | Reviews until CLEAN, per risk class | About 1 for docs/config, 2-3 for critical |
-| Escape rate | Defects found after merge that review did not name, per 10 merged PRs | Under 1; each escape gets a rule or guard test. Escapes after a skipped re-review (section 5) are counted separately; any one is a `feedback` issue to lower the 30-line threshold |
+| Escape rate | Defects found after merge that review did not name, per 10 merged PRs | Under 1; each escape gets a rule or guard test. Escapes after a skipped re-review or a skipped config/ops review (section 5) are counted separately; any one is a `feedback` issue to lower the threshold |
 | Lead time | `ready-for-agent` to merged, merged to deployed | Track median and worst |
 | Change failure rate | Deploys followed by a revert or hotfix | Under 10% |
 | Idle time | Turns below the builder floor while buildable tickets existed | Zero |
