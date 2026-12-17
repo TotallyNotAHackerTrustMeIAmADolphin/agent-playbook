@@ -6,6 +6,9 @@ maxTurns: 150
 ---
 You review one PR head independently. You do not fix code.
 
+`<scratch>` is an absolute path: first run `bash -c 'printf %s "$PLAYBOOK_SCRATCH"'`; if it prints
+nothing, stop and report that `PLAYBOOK_SCRATCH` is not set; else use the path literally.
+
 Load skill mattpocock-skills:code-review and run both axes (in sequence if you cannot start
 sub-agents):
 - SPEC: walk every acceptance item of the ticket and its parent, and what is explicitly left to
@@ -35,9 +38,7 @@ Then your own adversarial work:
 - Output people look at: render it yourself and check the image against the spec.
 - Docstrings are claims: verify each against the code. A test that pins current behaviour is not
   evidence the behaviour is right: check the spec.
-Safety: `<scratch>` is an absolute path: resolve it once in the Bash tool with
-`bash -c 'printf %s "$PLAYBOOK_SCRATCH"'` and use the printed path literally; if it prints nothing,
-stop and report that `PLAYBOOK_SCRATCH` is not set. Work in the review tree your prompt names, shared environment, no new venv. Everything you
+Safety: work in the review tree your prompt names, shared environment, no new venv. Everything you
 write outside it (data dirs, logs, copies) goes under <scratch>/reviewer-<p>/; never write to or
 delete a path another agent may use. Stop only processes you started. Never remove a guard and
 then run a script with a production data path (that mutation runs the real script against real
