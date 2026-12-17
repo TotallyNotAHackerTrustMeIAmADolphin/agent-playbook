@@ -40,7 +40,8 @@ main=$(git rev-parse origin/main) || die "no origin/main"
 if [ "$(git merge-base origin/main "$sha")" != "$main" ]; then
   [ -n "${PLAYBOOK_BUILDER_CHECK:-}" ] || die "main moved since the branch's base and PLAYBOOK_BUILDER_CHECK is not set"
   T=$(git merge-tree --write-tree origin/main "$sha"); rc=$?
-  [ $rc -eq 1 ] && die "the merge with origin/main conflicts: send PR #$pr to the fixer (A4)"
+  [ $rc -eq 3 ] && echo "land.sh: remote branch $branch survives (delete refused); delete it by hand or let the repo's auto-delete do it"
+[ $rc -eq 1 ] && die "the merge with origin/main conflicts: send PR #$pr to the fixer (A4)"
   [ $rc -eq 0 ] || die "git merge-tree failed (exit $rc; needs Git 2.38+)"
   M=$(git commit-tree "$T" -p "$main" -p "$sha" -m "land.sh merged-tree check #$pr") || die "commit-tree failed"
   case "${PLAYBOOK_SCRATCH:-}" in /*|[A-Za-z]:[/\\]*) ;; *) die "PLAYBOOK_SCRATCH must be an absolute path";; esac
@@ -64,6 +65,7 @@ state=$(q state .state); merged=$(q mergeCommit .mergeCommit.oid)
 # 5. clean up the builder's tree and branches (never --force on a builder tree)
 . "$(dirname "$0")/remove-branch.sh"
 remove_branch "$branch"; rc=$?
+[ $rc -eq 3 ] && echo "land.sh: remote branch $branch survives (delete refused); delete it by hand or let the repo's auto-delete do it"
 [ $rc -eq 1 ] && die "merged as $merged, but $branch was not fully removed: inspect it (section 11); then run PLAYBOOK_AFTER_LAND $merged by hand and check the closed issues (item 2)"
 [ $rc -eq 2 ] && echo "land.sh: $branch is not a ticket-* branch; left in place"
 
