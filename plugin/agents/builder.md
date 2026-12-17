@@ -45,6 +45,11 @@ report that `PLAYBOOK_SCRATCH` is not set; never fall back to `/`, `/tmp` or the
 - Output people look at (reports, dashboards, charts, documents, drawings): render it (browser
   screenshot or the tool's own render) into `<scratch>/builder-<n>/render/`, read the image, fix
   what looks wrong, and name the image in your report.
+- Before the hand-back, and again after any fixture or scope change: for every guard line you
+  added or touched, break it and see a test go red (the mutant list goes in the PR body); a test
+  that stays green is vacuous, and a case you excuse needs a test that pins it narrow. Check that
+  each error and tool text claims no more than the code proves. Removing a code path can remove
+  the only test of its neighbour: re-run the whole list.
 - Before every push: the linter on the whole tree, not only your files (CI lints all of it; a new
   module whose tests were linted but which itself never was fails the build).
 - Commit in green slices, each with the trailer lines from your prompt. Fixes are new commits on

@@ -125,7 +125,7 @@ restated in `CLAUDE.md`. Then work the checklist in section 12.
 | P3 | Issue tracker, CLI, labels | Core, 3 | GitHub Issues via `gh`; `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`; one roadmap issue |
 | P4 | Deploy window, command, verification | 6 | After a production job finishes or off-peak; full sha from a clean main checkout; the service's health signal |
 | P5 | Parallelism, builder model, turn cap | 1, 2, 4 | 3 builders on disjoint files (a project may set 1-5); mid-tier model, set as `env.CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json` (it applies to every sub-agent whose definition names no model: builder, researcher, `general-purpose`, Explore, Plan; the reviewer's is `opus`; pass a model at dispatch for an ops agent that needs a stronger one); `maxTurns` from the plugin. Or `single writer` (section 1) |
-| P6 | Test, lint, environment commands | 4, A1 | One shared environment; quiet flags; `<scratch>` is `env.PLAYBOOK_SCRATCH` in the uncommitted `.claude/settings.local.json` (an absolute, machine-specific path); `env.PLAYBOOK_BUILDER_CHECK` in `.claude/settings.json` is the command the hand-back gate runs in the builder's tree (targeted and guard tests plus the linter, under 9 minutes, section 4; without a test suite, the build, failing on any warning); `<scratch>/work/` for worktrees, `<scratch>/<role>-<n>/` for each agent's temp files; one read-only `<scratch>/baseline/` |
+| P6 | Test, lint, environment commands | 4, A1 | One shared environment; quiet flags; `<scratch>` is `env.PLAYBOOK_SCRATCH` in the uncommitted `.claude/settings.local.json` (an absolute, machine-specific path; the plugin refuses a builder or reviewer dispatch without it); `env.PLAYBOOK_BUILDER_CHECK` in `.claude/settings.json` is the command the hand-back gate runs in the builder's tree (targeted and guard tests plus the linter, under 9 minutes, section 4; without a test suite, the build, failing on any warning); `<scratch>/work/` for worktrees, `<scratch>/<role>-<n>/` for each agent's temp files; one read-only `<scratch>/baseline/` |
 | P7 | Risk classes and top-class paths | 5 | The table in section 5 |
 | P8 | Enforcement table | 6 | Tooling for irreversible and single-owner rules and model/config choice; instruction for process rules |
 | P9 | Domain invariants, irreversible paths | 6 | None; if one exists: safe default behind a config flag, invariants only in code, one explicit owner approval to cross |
@@ -179,8 +179,9 @@ coordinator that never edits only adds hand-offs.
   the coordinator gives the label back when the blocker closes. Why: "held" read loosely becomes
   hours of silent idling.
 - **Event-driven, not heartbeat.** Hand-backs wake the coordinator; timers only for wall-clock
-  events (deploy window, usage reset, alert repeat). Why: each empty wakeup re-reads the whole
-  context.
+  events (deploy window, usage reset, alert repeat). Never `sleep` or poll for a running agent,
+  CI or PR: end the turn and the completion notice wakes you. Why: each empty wakeup re-reads the
+  whole context (one run polled about 40 times).
 - **A pause past the prompt cache costs a rebuild.** The cache lives 5 minutes on an API key or
   usage credits, 1 hour within a subscription's limits. The first request after a longer pause
   writes the whole history again instead of reading it: about 10 × a fresh session's small fix at
@@ -774,11 +775,9 @@ Review tree: git -C <repo> worktree add --detach <scratch>/work/rev-<p>-<k> <sha
 PR #<p> review (head <sha>): <not clean | no blocker, notes>. Fix on branch <b> as new commits
 (mattpocock-skills:tdd), never amend. If it conflicts with main: git merge origin/main and
 resolve it yourself.
-Keep all existing mutants killed. Report the new head and diff size. Run each blocker's repro
-first as its failing test; if it does not fail, report that instead of fixing it.
-<only from the second round with a blocker of one family (same guard, same kind of option):>
-Before the next hand-back, list every guard and forwarded option in the code these blockers touch,
-each with the mutant that kills its test.
+Re-run the builder's mutant list (it re-runs after any fixture or scope change) and keep every
+mutant killed. Report the new head and diff size. Run each blocker's repro first as its failing
+test; if it does not fail, report that instead of fixing it.
 1 <BLOCKER: ... repro: ...>  2 <...>  3 <low note: ...>
 ```
 
