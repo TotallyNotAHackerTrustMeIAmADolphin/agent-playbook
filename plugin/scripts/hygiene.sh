@@ -3,7 +3,8 @@
 # Run by the coordinator from the main checkout, GitHub only. Removes a ticket-* branch (tree,
 # local and remote branch, builder scratch) when it has no open PR and its tips are heads of its
 # merged or closed PRs (new commits since mean a re-dispatch: kept), and rev-* trees whose PR is
-# merged or closed. Lists agent-* and land-* trees and every tree outside $PLAYBOOK_SCRATCH/work;
+# merged or closed. Lists ticket-* branches with no PR as LEFTOVER (a project without PRs, a fix-up
+# branch or a dropped session: clean-merged.sh decides). Lists agent-* and land-* trees and every tree outside $PLAYBOOK_SCRATCH/work;
 # then git worktree prune, a read-only fsck and git maintenance. Never --force, never
 # `git branch --merged` (squash-merged commits are not ancestors of main).
 set -uo pipefail
@@ -20,7 +21,7 @@ for b in $(git for-each-ref --format='%(refname:short)' 'refs/heads/ticket-*' 'r
            sed 's#^origin/##' | sort -u); do
   prs=$(gh pr list --head "$b" --state all --json state,headRefOid --jq '.[]|.state+" "+.headRefOid') ||
     { echo "skip $b: gh failed"; fail=1; continue; }
-  case "$prs" in '') echo "keep $b (no PR)"; continue;; *OPEN*) echo "keep $b (open PR)"; continue;; esac
+  case "$prs" in '') echo "LEFTOVER $b (no PR): if its ticket is closed, run clean-merged.sh $b <merge commit>"; continue;; *OPEN*) echo "keep $b (open PR)"; continue;; esac
   new=""
   for r in "refs/heads/$b" "refs/remotes/origin/$b"; do
     tip=$(git rev-parse -q --verify "$r") || continue

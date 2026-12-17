@@ -563,7 +563,9 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
    branch's patch) in place of the PR state; a branch with later commits is kept. Review trees: `git worktree add --detach <scratch>/work/rev-<p>[-<k>] <sha>`; the
    coordinator removes each with `worktree remove` after its verdict.
    Weekly, from A8 with nothing in flight: the plugin's `hygiene.sh` removes what is left of
-   merged or closed tickets and reviews, lists `agent-*` trees (a builder that died before
+   merged or closed tickets and reviews, lists `ticket-*` branches without a PR as `LEFTOVER` (fix-up branches, a dropped session, a
+   project without PRs: the coordinator runs `clean-merged.sh` for each whose ticket is closed),
+   lists `agent-*` trees (a builder that died before
    renaming, or a tree another agent made) and trees outside `<scratch>/work/`, prunes, runs a read-only `git fsck` and
    `git maintenance`. It finds merged branches by PR, never by `git branch --merged`. Why:
    squash-merged commits are not ancestors of `main`.
