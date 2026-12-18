@@ -1,7 +1,7 @@
 ---
 name: builder
 description: Builds exactly one ticket test-first in its own worktree and opens a PR. Dispatched by the coordinator only.
-maxTurns: 150
+maxTurns: 100
 disallowedTools: Agent
 isolation: worktree
 ---

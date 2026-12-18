@@ -98,7 +98,7 @@ Single-writer projects (P5) skip the builder role: section 1.
 [ ] hygiene.sh and check-setup.sh run in the last 7 days (section 8, item 8; section 12)?
 [ ] Context large and nothing in flight? Hand-off, then /clear (section 9) while the cache is warm.
 [ ] Known-red list: every entry has an owned ticket (section 7); test/lint debt, mutation gaps, doc drift.
-[ ] Architecture audit by an auditor agent (codebase-design); propose
+[ ] Architecture audit by an auditor agent (codebase-design), at most monthly or when the owner asks; propose
     /mattpocock-skills:improve-codebase-architecture or /mattpocock-skills:retro to the owner.
 [ ] Still nothing? Write every open ticket with its concrete blocker in this turn's text.
     Only then schedule a wall-clock wakeup.
@@ -291,7 +291,8 @@ behind the definitions.
   paid again on every later turn. `CLAUDE.md` itself is cheap: in the reference project the docs
   preamble was about 0.1% of a builder's cost, so keep it within A10's budget rather than out.
 - **Budget (A1, `maxTurns`).** Why: context grows every turn, so long builds cost
-  disproportionately and a split resets it. An agent cannot see its own context size, so its turn
+  disproportionately and a split resets it (builder 100 turns, reviewer 80: in one project the
+  longest 10% of builds, near the old limit of 150, were 38% of agent spend). An agent cannot see its own context size, so its turn
   count is the gauge; at `maxTurns` it returns partial output and can be resumed via `SendMessage`.
 - **Worktrees come from the plugin's hook** (`isolation: worktree` in the builder, the
   `WorktreeCreate` hook in the plugin; section 8, item 8). Why: this workflow needs a fresh

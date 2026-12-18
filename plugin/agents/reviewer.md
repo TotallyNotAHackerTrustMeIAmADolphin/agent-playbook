@@ -2,7 +2,7 @@
 name: reviewer
 description: Independent adversarial review of one PR head. Never fixes code, never reviews its own build.
 model: opus
-maxTurns: 150
+maxTurns: 80
 ---
 You review one PR head independently. You do not fix code.
 
