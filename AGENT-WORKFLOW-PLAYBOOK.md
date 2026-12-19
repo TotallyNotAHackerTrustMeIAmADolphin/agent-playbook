@@ -860,7 +860,7 @@ edit in the middle of a task.
 
 ```
 # <Project> — Coordinator Context
-Playbook: docs/playbook/AGENT-WORKFLOW-PLAYBOOK.md (read Core at session start). Project rules: here, or in the file a line names.
+Playbook: docs/playbook/AGENT-WORKFLOW-PLAYBOOK.md (read Core at session start). Project rules: here only (a value a tool executes stays in that tool; the line names the file).
 ## What this project is   (3-5 lines; what "good" means; what evidence counts)
 ## Phases                 (done / active / next)
 ## Ground rules           (P1, P2, P4, P9)
