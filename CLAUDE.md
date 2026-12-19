@@ -11,7 +11,7 @@ their `CLAUDE.md` only (A10). Setup, updates and feedback: see `README.md`.
 - Keep it project-agnostic. Project values, names and incident evidence belong in the project's `CLAUDE.md` or `docs/HISTORY.md`.
 - Section numbers and anchors (Core, 0-13, A1-A12, P1-P17) are cited by projects. Do not
   renumber or rename them without a note in the commit message. Keep the `<!-- toc -->` list in sync.
-- The awk command on line 10 assumes the path `docs/playbook/`. Do not change the path.
+- The awk command on line 10 of `AGENT-WORKFLOW-PLAYBOOK.md` assumes the path `docs/playbook/`. Do not change the path.
 - No secrets, customer data or private project details in this repo or its issues.
 - Change via branch + PR. Small, one topic per commit.
 
