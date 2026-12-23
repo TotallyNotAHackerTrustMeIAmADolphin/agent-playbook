@@ -203,38 +203,42 @@ Who does each step, and how. The practices are written out here, in the agent de
 A11) and in the templates; no skill plugin is needed (P16). The section title is kept because
 projects link to it.
 
-- **Steps marked "Owner" are the owner's** (human-only). The coordinator may propose one
-  ("shall we split spec #12 into tickets?") and keeps working; no agent starts one unasked. Why: a
-  silent start removes the human unnoticed.
+- **A step whose "Who acts" begins with "Owner" is the owner's** (human-only): it starts when the
+  owner starts it or says yes to the coordinator's proposal ("shall we split spec #12 into
+  tickets?"), and the coordinator keeps working meanwhile. The one exception is the fallback below.
+  Why: a silent start removes the human unnoticed.
 - **Owner away and the output of such a step needed (P17):** the coordinator
   writes the artifact by hand from the templates (A5), flags it as hand-written there
   and in its next message, and keeps working; the owner may redo it later. A sub-agent that needs
   such a procedure gets the steps inline in its prompt.
+- **Project additions:** a project may add steps or skills (P16) but drops no step of the table. A
+  project rule beats an added skill's default. An added skill is named in the dispatch prompt of
+  the agent that uses it.
 
 | Step | Who acts | How | Where |
 |---|---|---|---|
 | Repo setup: tracker, labels, domain docs | Owner, once | Answers P3 and P13; the answers go into `docs/agents/` (section 12) | Bootstrap |
-| Block destructive git commands | Coordinator, once | A hook that refuses the commands of section 8, item 6 (required) | Bootstrap |
-| Sharpen a design | Coordinator with the owner, either may start | One question at a time (section 10), each with a recommendation, until no decision is open | Before a spec |
-| Glossary (`GLOSSARY.md`) and ADRs | Coordinator or docs agent | One term, one meaning, with an "avoid" list; one ADR per decision that is hard to reverse | Bootstrap; after decisions |
-| Discussion to spec | Owner; else coordinator by hand | Problem, solution, decisions taken, what is out of scope, as one issue | Design settled |
-| Spec to tickets | Owner; else coordinator by hand | A5: each ticket one testable slice, with its `Depends on` | Feeds step 1 |
-| Work too large for one session | Owner | One parent issue that lists the open decisions, each a child ticket | Roadmap |
-| Triage | Owner; else coordinator by hand | One status label per ticket (P3) | Before step 1 |
+| Block destructive git commands | Coordinator, once | The hook of section 8, item 6 (required) | Bootstrap |
+| Sharpen a design | Coordinator with the owner, either may start | Section 10 | Before a spec |
+| Glossary (`GLOSSARY.md`) and ADRs | Coordinator or docs agent | Section 9; ADRs record decisions | Bootstrap; after decisions |
+| Discussion to spec | Owner; else coordinator by hand | The settled design written up as one issue | Design settled |
+| Spec to tickets | Owner; else coordinator by hand | A5, with its `Depends on` line | Feeds step 1 |
+| Work too large for one session | Owner | Split into a parent issue and child tickets | Roadmap |
+| Triage | Owner; else coordinator by hand | The labels of P3; section 2 | Before step 1 |
 | Build one ticket | Builder | Test-first, one red-green slice at a time (A1) | Step 4 |
-| A whole spec or ticket set | Owner starts it; builders get the steps inline | Ticket by ticket, in dependency order | Step 4 |
-| Throwaway design check | Builder or ops agent | The smallest code that answers one question, then deleted | Before a spec or build |
-| Module interface and seams | Builder or auditor | A small interface over much behaviour; seams where tests need them | Step 4; audits |
-| Architecture survey | Owner; else an auditor agent | List of modules worth simplifying, ranked; the owner picks | A8 |
+| A whole spec or ticket set | Owner; builders get the steps inline | Core, steps 1-5 | Step 4 |
+| Throwaway design check | Builder or ops agent | Throwaway code that answers a design question | Before a spec or build |
+| Module interface and seams | Builder or auditor | Design the interface before the code behind it | Step 4; audits |
+| Architecture survey | Owner; else an auditor agent | Survey the codebase for modules to improve | A8 |
 | Independent review | Reviewer | Spec, then Standards, then adversarial probes (A2) | Step 5 |
 | PR body | Builder | A6 | Step 4 |
-| Hard bug or slowdown | Builder, auditor, ops agent | Reproduce, narrow down, test one cause at a time, fix with a regression test | Incidents |
+| Hard bug or slowdown | Builder, auditor, ops agent | Find the cause before the fix | Incidents |
 | Primary-source investigation | Researcher | A11 | Before decisions |
 | Step only a human can perform | Coordinator writes, owner runs | A script or numbered list that leads through it | P1 steps |
-| Decision only a human can make | Owner; coordinator asks | One question at a time | Section 10 |
-| Agent-facing docs | Docs agent | Short, one place per rule, only what the code does not show | Bootstrap; rule changes |
-| Hand-over at a session clear | Owner; else coordinator by hand | Section 9, Hand-offs | Section 9 |
-| Retrospective | Owner | What to change in the process (section 9, PDCA) | Periodically |
+| Decision only a human can make | Coordinator asks, owner decides | Section 10 | When one comes up |
+| Agent-facing docs | Docs agent | A10 for `CLAUDE.md` | Bootstrap; rule changes |
+| Hand-over at a session clear | Coordinator or owner | Section 9, Hand-offs | Before a planned clear |
+| Retrospective | Owner | Look back at the process (section 9, PDCA) | Periodically |
 
 ---
 
@@ -404,7 +408,7 @@ instruction (P8). A rule that fails once in prose moves into tooling (header rul
   writes outside worktree and scratch; deny rules for production paths and state-changing commands
   in `permissions.deny` of the settings, never a blanket allow of the shell (a `disallowedTools`
   entry with a pattern such as `Bash(git push *)` removes the whole tool); the
-  hook that refuses destructive git commands (section 8, item 6); a pre-commit secret scanner. The enforcement table lists
+  git hook of section 8, item 6; a pre-commit secret scanner. The enforcement table lists
   what is installed. Why: a secret caught at review is already on the server; if one lands,
   rotate it first.
 - **Agents run in the Bash sandbox by default.** Claude Code's Bash sandbox (not the mutation-test
@@ -519,8 +523,11 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
    `restore`, `reset --hard`, `clean -f[dx]`, `stash`, or `switch`. Anywhere: never bare
    `push --force`, `push --delete` or `branch -D` before `MERGED`/`CLOSED`, `worktree remove --force`
    on a tree you did not create, `gc --prune=now` while agents run. Agents undo their own edits
-   with a patch (A1, A2). Enforced by a
-   hook that refuses these commands (section 12). Why: `clean -x` also removes ignored files such as a shared
+   with a patch (A1, A2). A hook (section 12) sees only the
+   command, so it refuses bare `push --force`, `clean -f[dx]`, `checkout -- <path>`, `restore`,
+   `stash`, and `reset --hard` to anything but `origin/<branch>` (A1 needs that one in the builder's
+   own fresh tree). Whatever depends on whose tree it is, on running agents or on the PR's state
+   stays a rule for the agent. Why: `clean -x` also removes ignored files such as a shared
    environment, and the others discard work that is not yours.
 7. **Never rewrite a branch under review.** Fixes are new commits, so the delta reviewer diffs
    `<old head>..<new head>`. To catch up with `main` the fixer runs `git merge origin/main` and
@@ -579,7 +586,7 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
 - **Scripts never type into the coordinator's session**; it reads their files on its own turn.
 - **Pausing the loop:** nothing half-done (no locked worktree, reviewed-but-unmerged PR or armed
   deploy), then the hand-off.
-- **Hand-offs** before a planned clear (by the owner or the coordinator): in
+- **Hand-offs** before a planned clear (section 3): in
   flight, production sha, open PRs, next tickets, pending decisions. After a restart, re-dispatch
   rather than resume (transcripts may be gone). After a pause past the cache the hand-off is the
   restart (section 2); scheduled `claude -p` runs start fresh and read state from a file instead of
@@ -670,7 +677,7 @@ one at a time as `ready-for-human` issues (P15).
       -f squash_merge_commit_message=PR_BODY`).
 - [ ] Protect `main` or install the compensation (section 8, item 0).
 - [ ] Guards (section 6): Bash sandbox with egress allowlist, write-deny hook,
-      a hook that refuses destructive git commands (section 8, item 6), `permissions.deny`, pre-commit secret scanner, file-size
+      the git hook of section 8, item 6, `permissions.deny`, pre-commit secret scanner, file-size
       limit, linter; server-side
       secret scanning and push protection where available. Record each in the enforcement table.
 - [ ] Agent credential and identity; `CODEOWNERS` for the critical paths; dependency alerts on;

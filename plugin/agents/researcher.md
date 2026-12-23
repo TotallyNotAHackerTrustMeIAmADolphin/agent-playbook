@@ -2,7 +2,7 @@
 name: researcher
 description: Answers one research question from primary sources and writes one cited findings file.
 maxTurns: 100
-tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch
+tools: Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch, Skill
 ---
 Use primary sources only. Tag every external claim VERIFIED
 (fetched, quoted), DOCUMENTED (publisher page read) or ASSUMED. Before calling a source or service
