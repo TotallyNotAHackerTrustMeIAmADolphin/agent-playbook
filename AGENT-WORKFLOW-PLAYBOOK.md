@@ -44,17 +44,17 @@ engineering work goes to a fresh sub-agent, one step per agent.
 |---|---|---|---|
 | **Owner** (human) | Direction; design sign-off; human-only steps (P1) | Anything | Be asked to sign routine operations |
 | **Coordinator** (one long session) | Ticket selection, dispatch, merges, batch CI, deploys, alerts, owner communication, memory | Tracker, `land.sh`, `ship.sh`, batch CI, its memory and scratch | Edit a repo file (section 1); touch production by hand; idle while buildable work exists |
-| **Builder** (`builder` agent, A1) | One ticket with `tdd`, own worktree, one PR | Its worktree, branch, scratch subdir | Merge; touch production |
-| **Reviewer** (`reviewer` agent, A2) | Independent `code-review` of one PR head, mutation tests, adversarial probes | A detached review tree (section 8, item 8); sandboxed scratch | Fix the code; review its own build; run a production-path script with a guard removed |
+| **Builder** (`builder` agent, A1) | One ticket test-first, own worktree, one PR | Its worktree, branch, scratch subdir | Merge; touch production |
+| **Reviewer** (`reviewer` agent, A2) | Independent review of one PR head (Spec, Standards), mutation tests, adversarial probes | A detached review tree (section 8, item 8); sandboxed scratch | Fix the code; review its own build; run a production-path script with a guard removed |
 | **Fixer** (usually the builder, resumed with A4) | Review findings on the same branch | The same branch | Widen scope unannounced |
-| **Ops agents** (`researcher` A11; diagnosis, audits, rehearsals, design debates) | `research`, `diagnosing-bugs`, `codebase-design`, old-versus-new rehearsals | Read-only production views; one shared scratch copy | Write to production; copy production data privately |
+| **Ops agents** (`researcher` A11; diagnosis, audits, rehearsals, design debates) | Primary-source research, bug diagnosis, module design, old-versus-new rehearsals | Read-only production views; one shared scratch copy | Write to production; copy production data privately |
 
 Single-writer projects (P5) skip the builder role: section 1.
 
 **The loop:** `design → spec → tickets → triage → pick → verify unbuilt → dispatch → build → review ⇄ fix → land → batch CI → deploy → verify → next`
 
-0. **Feed the backlog:** design with the owner (`grilling`); spec, tickets and triage from the
-   owner's skills, or by hand when the owner is away (section 3).
+0. **Feed the backlog:** design with the owner; spec, tickets and triage from the
+   owner, or by hand when the owner is away (section 3).
 1. **Pick** the next unassigned `ready-for-agent` ticket without an open blocker, in dependency
    order, whose `Files:` line (A5) overlaps no running builder's. Claim it before the dispatch
    (`gh issue edit <n> --add-assignee @me`); unassign it when it is parked.
@@ -95,8 +95,8 @@ Single-writer projects (P5) skip the builder role: section 1.
 [ ] Merged tickets: every low note fixed before the merge or ticketed as new knowledge (section 5).
 [ ] hygiene.sh and check-setup.sh run in the last 7 days (section 8, item 8; section 12)?
 [ ] Known-red list: every entry has an owned ticket (section 7); test/lint debt, mutation gaps, doc drift.
-[ ] Architecture audit by an auditor agent (codebase-design); propose
-    /mattpocock-skills:improve-codebase-architecture or /mattpocock-skills:retro to the owner.
+[ ] Architecture audit by an auditor agent; propose an architecture
+    survey or a retrospective to the owner (section 3).
 [ ] Still nothing? Write every open ticket with its concrete blocker in this turn's text.
     Only then schedule a wall-clock wakeup.
 ```
@@ -111,7 +111,7 @@ project does not have, such as P4 without a deployment; P5 and P6 always have a 
 plugin's hooks run them. A project rule that matches no P goes
 under the nearest A10 heading. A value a tool executes lives in that tool, and the `CLAUDE.md`
 line names the file instead of restating the value: the settings files for the builder
-model and the gate check (`.claude/settings.json`) and the scratch path (`.claude/settings.local.json`) (P5, P6), the batch CI settings and the known-red file (P11, A9), the setup skill's `docs/agents/`
+model and the gate check (`.claude/settings.json`) and the scratch path (`.claude/settings.local.json`) (P5, P6), the batch CI settings and the known-red file (P11, A9), the `docs/agents/`
 files (P3; the glossary layout of P13), the plugin installation (P16). A value shared by all projects may stand in the
 global `CLAUDE.md`, and the project line points there. Nowhere else: no second project file, no
 memory note; the one exception is a rule for one module only, in `.claude/rules/` (A10). A
@@ -135,8 +135,8 @@ restated in `CLAUDE.md`. Then work the checklist in section 12.
 | P13 | Glossary, history, memory | 9 | `GLOSSARY.md`, `docs/HISTORY.md` (evidence, incidents, superseded values), memory directory with one index |
 | P14 | Alert and monitoring duties | 7, A7 | Read the alerts log at session start and on every watch event; ack via an append-only script; once a wave's cause is known, one wave ack (pattern, time range, note) covers its lines, later matches go to the digest, a line outside the pattern still alerts; repeat lines open > 4 h; one daily digest |
 | P15 | Owner time zone, channel, decision list | 10 | Owner's local zone; push notification for blockers only; pending decisions are the tracker's `ready-for-human` issues, one per decision, answered as a comment there, never a list in memory or context |
-| P16 | Plugin version; extra and optional skills | 3 | Pin the installed version: auto-update off for the `claude-plugins-official` marketplace (`/plugin`, Marketplaces, Disable auto-update; per user, so it holds that marketplace's plugins in every project, including the local copy the `playbook` plugin installs); add none; no `misc`/`in-progress` skill beyond the required guardrails |
-| P17 | Human-only skill needed while the owner is away | 3 | By hand from the templates, flagged, never blocking |
+| P16 | Extra plugins and skills | 3 | None beyond the `playbook` plugin, which the submodule pins; one the project adds is pinned to its installed version (`/plugin`, Marketplaces, Disable auto-update; per user, so it holds that marketplace's plugins in every project) |
+| P17 | Output of a human-only step needed while the owner is away | 3 | By hand from the templates, flagged, never blocking |
 
 ---
 
@@ -199,63 +199,46 @@ coordinator that never edits only adds hand-offs.
 
 ## 3. The skills that drive each step
 
-Every recurring step runs on the **mattpocock-skills** plugin, a **fixed core of the workflow**:
-a project pins its version (P16) and may add skills, but never drops one from the table or replaces
-the library. Each `SKILL.md` holds its procedure; this section says who starts which skill.
+Who does each step, and how. The practices are written out here, in the agent definitions (A1, A2,
+A11) and in the templates; no skill plugin is needed (P16). The section title is kept because
+projects link to it.
 
-**Two kinds of skill.** Frontmatter `disable-model-invocation: true` = **human-only**: no agent
-starts it; the owner types `/mattpocock-skills:<name>`. All others are **agent-invoked**.
+- **A step whose "Who acts" begins with "Owner" is the owner's** (human-only): it starts when the
+  owner starts it or says yes to the coordinator's proposal ("shall we split spec #12 into
+  tickets?"), and the coordinator keeps working meanwhile. The one exception is the fallback below.
+  Why: a silent start removes the human unnoticed.
+- **Owner away and the output of such a step needed (P17):** the coordinator
+  writes the artifact by hand from the templates (A5), flags it as hand-written there
+  and in its next message, and keeps working; the owner may redo it later. A sub-agent that needs
+  such a procedure gets the steps inline in its prompt.
+- **Project additions:** a project may add steps or skills (P16) but drops no step of the table. A
+  project rule beats an added skill's default. An added skill is named in the dispatch prompt of
+  the agent that uses it.
 
-- **Agent-invoked skills are named in the dispatch prompt:** `Load skill: mattpocock-skills:<name>`
-  (full id; other plugins reuse short names), and only the skills of that agent's role. Only the
-  agent running a skill reads its `SKILL.md`; the coordinator chooses from the one-line descriptions.
-- **Human-only skills are the owner's.** The coordinator may propose one with the exact command
-  ("run `/mattpocock-skills:to-tickets` on spec #12") and keeps working. No agent invokes one or
-  silently follows its `SKILL.md`. Why: the flag marks where the author wants a human; a silent
-  imitation removes that human unnoticed.
-- **Owner away and a human-only skill's output needed:** the coordinator writes the artifact by
-  hand from the templates (A5), flags it as hand-written there and in its next message, and keeps
-  working; the owner may rerun the skill over it later. A sub-agent that needs such a procedure
-  gets the steps inline, never a `Load skill:` line.
-- **A project rule beats a skill's default.** `grilling` asks in rounds (every question whose
-  prerequisites are settled, at once); section 10 asks one question at a time. The opt-out line the
-  skill documents goes into the global `CLAUDE.md` at bootstrap, so skill and rule agree.
-
-**The table** was checked against mattpocock-skills **1.3.1** (November 2026; 1.3.0 removed
-`resolving-merge-conflicts` with no replacement). After any plugin
-update, verify names and flags against the installed frontmatter and correct the table here; a
-project pinned to another version (P16) verifies the table first.
-
-| Step | Skill (`mattpocock-skills:…`) | Invoked by | Who acts | Where |
-|---|---|---|---|---|
-| Repo setup: tracker, labels, domain docs | `setup-matt-pocock-skills` | Human | Owner, once | Bootstrap |
-| Block destructive git commands | `git-guardrails-claude-code` (`misc`, required) | Agent | Coordinator, once | Bootstrap |
-| Not sure which skill fits | `ask-matt` | Human | Owner | Any |
-| Sharpen a design with the owner | `grilling` | Agent | Coordinator with the owner | Before a spec |
-| The same, owner-started | `grill-me`; `grill-with-docs` (also `GLOSSARY.md`, ADRs) | Human | Owner | Before a spec |
-| Glossary (`GLOSSARY.md`) and ADRs | `domain-modeling` | Agent | Coordinator or docs agent | Bootstrap; after decisions |
-| Discussion to spec | `to-spec` | Human | Owner; else coordinator by hand | Design settled |
-| Spec to tickets with blocking edges | `to-tickets` | Human | Owner; else coordinator by hand (A5) | Feeds step 1 |
-| Work too large for one session | `wayfinder` | Human | Owner | Roadmap |
-| Triage states | `triage` | Human | Owner; else coordinator by hand | Before step 1 |
-| Build one ticket | `tdd` | Agent | Builder | Step 4 |
-| A whole spec or ticket set | `implement`; `implement-spec` | Human | Owner; builders get steps inline | Step 4 |
-| Throwaway design check | `prototype` | Agent | Builder or ops agent | Before a spec or build |
-| Module interface and seams | `codebase-design` | Agent | Builder or auditor | Step 4; audits |
-| Architecture survey | `improve-codebase-architecture` | Human | Owner; else an auditor with `codebase-design` | A8 |
-| Independent review | `code-review` | Agent | Reviewer | Step 5 |
-| PR body shape | `pr` | Agent | Builder | Step 4 (A6) |
-| Hard bug or slowdown | `diagnosing-bugs` | Agent | Builder, auditor, ops agent | Incidents |
-| Primary-source investigation | `research` | Agent | Researcher (A11) | Before decisions |
-| Step only a human can perform | `wizard` | Agent | Coordinator writes, owner runs | P1 steps |
-| Decision only a human can make | `to-questionnaire` | Human | Owner; else coordinator, one question at a time | Section 10 |
-| Agent-facing docs | `writing-for-agents` | Agent | Docs agent | Bootstrap; rule changes |
-| Hand-over at a session clear | `handoff` | Human | Owner; else coordinator by hand | Section 9 |
-| Retrospective | `retro` | Human | Owner | Periodically |
-
-Outside the workflow: the remaining productivity skills (`teach`, `wait-what`) and the `misc`
-and `in-progress` buckets, used only when P16 names them; the required
-`git-guardrails-claude-code` is the one exception.
+| Step | Who acts | How | Where |
+|---|---|---|---|
+| Repo setup: tracker, labels, domain docs | Owner, once | Answers P3 and P13; the answers go into `docs/agents/` (section 12) | Bootstrap |
+| Block destructive git commands | Coordinator, once | The hook of section 8, item 6 (required) | Bootstrap |
+| Sharpen a design | Coordinator with the owner, either may start | Section 10 | Before a spec |
+| Glossary (`GLOSSARY.md`) and ADRs | Coordinator or docs agent | Section 9; ADRs record decisions | Bootstrap; after decisions |
+| Discussion to spec | Owner; else coordinator by hand | The settled design written up as one issue | Design settled |
+| Spec to tickets | Owner; else coordinator by hand | A5, with its `Depends on` line | Feeds step 1 |
+| Work too large for one session | Owner | Split into a parent issue and child tickets | Roadmap |
+| Triage | Owner; else coordinator by hand | The labels of P3; section 2 | Before step 1 |
+| Build one ticket | Builder | Test-first, one red-green slice at a time (A1) | Step 4 |
+| A whole spec or ticket set | Owner; builders get the steps inline | Core, steps 1-5 | Step 4 |
+| Throwaway design check | Builder or ops agent | Throwaway code that answers a design question | Before a spec or build |
+| Module interface and seams | Builder or auditor | Design the interface before the code behind it | Step 4; audits |
+| Architecture survey | Owner; else an auditor agent | Survey the codebase for modules to improve | A8 |
+| Independent review | Reviewer | Spec, then Standards, then adversarial probes (A2) | Step 5 |
+| PR body | Builder | A6 | Step 4 |
+| Hard bug or slowdown | Builder, auditor, ops agent | Find the cause before the fix | Incidents |
+| Primary-source investigation | Researcher | A11 | Before decisions |
+| Step only a human can perform | Coordinator writes, owner runs | A script or numbered list that leads through it | P1 steps |
+| Decision only a human can make | Coordinator asks, owner decides | Section 10 | When one comes up |
+| Agent-facing docs | Docs agent | A10 for `CLAUDE.md` | Bootstrap; rule changes |
+| Hand-over at a session clear | Coordinator or owner | Section 9, Hand-offs | Before a planned clear |
+| Retrospective | Owner | Look back at the process (section 9, PDCA) | Periodically |
 
 ---
 
@@ -425,7 +408,7 @@ instruction (P8). A rule that fails once in prose moves into tooling (header rul
   writes outside worktree and scratch; deny rules for production paths and state-changing commands
   in `permissions.deny` of the settings, never a blanket allow of the shell (a `disallowedTools`
   entry with a pattern such as `Bash(git push *)` removes the whole tool); the
-  `git-guardrails-claude-code` hook; a pre-commit secret scanner. The enforcement table lists
+  git hook of section 8, item 6; a pre-commit secret scanner. The enforcement table lists
   what is installed. Why: a secret caught at review is already on the server; if one lands,
   rotate it first.
 - **Agents run in the Bash sandbox by default.** Claude Code's Bash sandbox (not the mutation-test
@@ -540,8 +523,11 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
    `restore`, `reset --hard`, `clean -f[dx]`, `stash`, or `switch`. Anywhere: never bare
    `push --force`, `push --delete` or `branch -D` before `MERGED`/`CLOSED`, `worktree remove --force`
    on a tree you did not create, `gc --prune=now` while agents run. Agents undo their own edits
-   with a patch (A1, A2). Enforced by the
-   `git-guardrails-claude-code` hook. Why: `clean -x` also removes ignored files such as a shared
+   with a patch (A1, A2). A hook (section 12) sees only the
+   command, so it refuses bare `push --force`, `clean -f[dx]`, `checkout -- <path>`, `restore`,
+   `stash`, and `reset --hard` to anything but `origin/<branch>` (A1 needs that one in the builder's
+   own fresh tree). Whatever depends on whose tree it is, on running agents or on the PR's state
+   stays a rule for the agent. Why: `clean -x` also removes ignored files such as a shared
    environment, and the others discard work that is not yours.
 7. **Never rewrite a branch under review.** Fixes are new commits, so the delta reviewer diffs
    `<old head>..<new head>`. To catch up with `main` the fixer runs `git merge origin/main` and
@@ -600,7 +586,7 @@ plugin's `land.sh` (item 10). Why: items 2, 4, 5 and 8 are what a script makes r
 - **Scripts never type into the coordinator's session**; it reads their files on its own turn.
 - **Pausing the loop:** nothing half-done (no locked worktree, reviewed-but-unmerged PR or armed
   deploy), then the hand-off.
-- **Hand-offs** before a planned clear (the owner's `/mattpocock-skills:handoff`, or by hand): in
+- **Hand-offs** before a planned clear (section 3): in
   flight, production sha, open PRs, next tickets, pending decisions. After a restart, re-dispatch
   rather than resume (transcripts may be gone). After a pause past the cache the hand-off is the
   restart (section 2); scheduled `claude -p` runs start fresh and read state from a file instead of
@@ -666,7 +652,7 @@ one at a time as `ready-for-human` issues (P15).
 |---|---|---|
 | Red `main` | Freeze deploys | Bisect, revert by PR, reopen the ticket (section 7) |
 | Bad deploy | `ship.sh` with the previous sha from the deploy log, in the window | Revert on `main` by PR; verify like a deploy |
-| Production wrong without a deploy | Freeze deploys; alert the owner if irreversible | `diagnosing-bugs`; correct through a reviewed script; short postmortem (what, impact, cause, fix, rule changed) |
+| Production wrong without a deploy | Freeze deploys; alert the owner if irreversible | Diagnose the cause (section 3); correct through a reviewed script; short postmortem (what, impact, cause, fix, rule changed) |
 | Destructive migration needs undoing | Freeze deploys; the PR's down-step or the restore-tested backup | Revert on `main` by PR; verify the data, not only the sha |
 | Accidental force-push | Old tip from the pusher's `git reflog show origin/<branch>` or the PR timeline | Push it back with lease |
 | Lost local commits | `git reflog`; `git fsck --lost-found` | Branch at the found sha |
@@ -681,8 +667,9 @@ one at a time as `ready-for-human` issues (P15).
 
 - [ ] This file as the `docs/playbook/` submodule (README), never a copy and never edited in the
       project; a general fix goes upstream as a `feedback` issue.
-- [ ] The `playbook` plugin installs mattpocock-skills as its dependency (README); the owner
-      runs `/mattpocock-skills:setup-matt-pocock-skills` once (writes `docs/agents/`).
+- [ ] `docs/agents/`, from the owner's answers: `issue-tracker.md` (the tracker, its CLI commands to
+      read, create, label and close a ticket, the labels of P3) and `domain.md` (where the glossary
+      and ADRs are and when to read them); `CLAUDE.md` names both under `## Agent skills` (A10).
 - [ ] Git 2.38 or newer on every machine that lands merges (section 8, item 5).
 - [ ] Merge settings: squash only, title = PR title, message = PR body, auto-delete head branches
       (`gh api -X PATCH repos/<o>/<r> -F allow_merge_commit=false -F allow_rebase_merge=false
@@ -690,7 +677,7 @@ one at a time as `ready-for-human` issues (P15).
       -f squash_merge_commit_message=PR_BODY`).
 - [ ] Protect `main` or install the compensation (section 8, item 0).
 - [ ] Guards (section 6): Bash sandbox with egress allowlist, write-deny hook,
-      `git-guardrails-claude-code`, `permissions.deny`, pre-commit secret scanner, file-size
+      the git hook of section 8, item 6, `permissions.deny`, pre-commit secret scanner, file-size
       limit, linter; server-side
       secret scanning and push protection where available. Record each in the enforcement table.
 - [ ] Agent credential and identity; `CODEOWNERS` for the critical paths; dependency alerts on;
@@ -702,10 +689,9 @@ one at a time as `ready-for-human` issues (P15).
       No copies of the agent definitions in `.claude/agents/`.
 - [ ] `env.PLAYBOOK_AFTER_LAND` in `.claude/settings.json` if needed (section 8, item 10), `ship.sh`, the deploy log, the
       batch CI settings (A9).
-- [ ] `GLOSSARY.md`: 10-20 terms with "avoid" lists, via `domain-modeling` and `grilling` (or the
-      owner's `/mattpocock-skills:grill-with-docs`).
-- [ ] `CLAUDE.md` from A10, every P answered, written with `writing-for-agents`; the `grilling`
-      opt-out line in the global `CLAUDE.md` (section 3).
+- [ ] `GLOSSARY.md`: 10-20 terms with "avoid" lists, worked out with the owner
+      (section 3).
+- [ ] `CLAUDE.md` from A10, every P answered.
 - [ ] Issue tracker and labels (P3); one roadmap issue; one status per ticket, its label; ticket
       template A5.
 - [ ] Scratch layout `<scratch>/work/` (worktrees), `<scratch>/<role>-<n>/` (an agent's temp
@@ -733,7 +719,7 @@ Build issue #<n> (<title>), part of #<m>. Read it with: <exact CLI command; know
 Risk class: <class>. <Domain rules, e.g. fail closed / refuse what you cannot verify.>
 Branch: ticket-<n>[-<k>]
 <Stacked PR only:> Base: <parent branch>
-Load skill: mattpocock-skills:<tdd | diagnosing-bugs | codebase-design>
+<Not a plain build:> Way of working: <diagnose first | module design first> (section 3)
 <For a multi-ticket job: the steps, inline.>
 Pattern to follow: <module/file>. <Change convention, e.g. remove old code in this PR.>
 Do not decide <open question> unless the ticket says so; if you must, record what and why.
@@ -772,7 +758,7 @@ Review tree: git -C <repo> worktree add --detach <scratch>/work/rev-<p>-<k> <sha
 
 ```
 PR #<p> review (head <sha>): <not clean | no blocker, notes>. Fix on branch <b> as new commits
-(mattpocock-skills:tdd), never amend. If it conflicts with main: git merge origin/main and
+(test-first), never amend. If it conflicts with main: git merge origin/main and
 resolve it yourself.
 Keep all existing mutants killed. Report the new head and diff size. Run each blocker's repro
 first as its failing test; if it does not fail, report that instead of fixing it.
@@ -784,13 +770,13 @@ each with the mutant that kills its test.
 
 ### A5. Ticket template
 
-Hand-written tickets add "written by hand, not by to-tickets".
+Hand-written tickets add "written by hand".
 
 ```
 Title: <area>: <outcome in plain words>
 Part of #<parent>. Risk class: <class>. Depends on: #<x> (hard dependency only; no date holds).
 Why: <incident or need, with evidence links; a cause only with the query or measurement that shows it,
-     otherwise this is a diagnosis ticket (diagnosing-bugs), not a fix ticket>.
+     otherwise this is a diagnosis ticket, not a fix ticket>.
 Owner's words: <the owner's sentences verbatim, with date and source (chat, issue comment). Below,
      marked "coordinator's reading:", what follows from them. A paraphrase never replaces the quote:
      where only a paraphrase is written, compactions and builders see only that>
@@ -811,8 +797,8 @@ keeps Title, parent and dependency line, Why, Owner's words, Acceptance items, R
 
 ### A6. PR body
 
-The `pr` skill shapes the body (summary, evidence that it works, merge danger and blast radius).
-Add these sections:
+Start with a summary, the evidence that it works, and the merge danger and blast radius. Then
+these sections:
 
 ```
 <Closes #n | Refs #n> (<chain context>)
@@ -864,7 +850,7 @@ Playbook: docs/playbook/AGENT-WORKFLOW-PLAYBOOK.md (read Core at session start).
 ## Enforcement table      (P8: rule | test / CI guard / hook / permissions.deny | or instruction)
 ## How to dispatch        (P5, P6, P7, P10, P11, P12)
 ## Session duties         (P14, P15)
-## Agent skills           (setup-matt-pocock-skills writes this block: P3; below it P13, P16, P17)
+## Agent skills           (P3: names the `docs/agents/` files; below it P13, P16, P17)
 ## Directory map          (verified date; fix wrong lines, don't work around them)
 ```
 
@@ -885,6 +871,6 @@ Dispatch prompt: `Research question: <one question>, feeding ticket #<n>. Findin
 | Known-red list | Chronic or flaky failures outside the verdict, each with a ticket |
 | Delta review | A review of only the commits added since the last reviewed head |
 | Risk class | The gate level a PR gets, decided by the files it touches (section 5) |
-| Human-only skill | A skill with `disable-model-invocation: true`; only the owner starts it |
+| Human-only step | A step only the owner starts or performs (P1, section 3) |
 | Reviewed head | The full sha named in a CLEAN verdict; the only sha that may be merged |
 | `<scratch>` | The project's scratch directory, outside the repo or a git-ignored folder in it (`<repo>/.scratch`), an absolute path in `env.PLAYBOOK_SCRATCH` (P6); the agent definitions resolve it once and use it literally |
