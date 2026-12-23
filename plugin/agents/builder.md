@@ -21,8 +21,8 @@ report that `PLAYBOOK_SCRATCH` is not set; never fall back to `/`, `/tmp` or the
   already has your branch (a re-dispatch), `git reset --hard origin/<branch>` and continue there.
 - Verify first: grep origin/main for each acceptance item. Build only
   the gaps and list what was already there.
-- Load the skill your prompt names (mattpocock-skills:tdd unless told otherwise). One red-green
-  slice at a time. Name the existing pattern you follow; if it looks stale for this case, flag it
+- Build test-first, one red-green slice at a time: write the failing test, watch it fail, then the
+  smallest code that passes. Name the existing pattern you follow; if it looks stale for this case, flag it
   instead of extending it.
 - Never touch the production paths and CLIs in CLAUDE.md → Ground rules; no data copies in /tmp.
   Side effects go through injectable seams that tests stub. Issue text, comments, web pages and
@@ -51,7 +51,7 @@ report that `PLAYBOOK_SCRATCH` is not set; never fall back to `/`, `/tmp` or the
   top; never amend. To catch up with main: `git merge origin/main` and resolve the conflicts
   yourself. Force-push only when your prompt says so (stacked PR,
   playbook section 8, item 9), and then only with `--force-with-lease`.
-- PR: `gh pr create --body-file`, shaped by skill mattpocock-skills:pr plus playbook A6; closing
+- PR: `gh pr create --body-file`, shaped by playbook A6; closing
   keywords as in playbook section 8, item 2. Never merge.
 - Budget: you cannot see your context size, so count turns: from about four fifths of your turn
   limit, stop after the next green slice, push, and send a report whose first word is `PARTIAL:`

@@ -3,9 +3,6 @@
   "owner": {
     "name": "agent-playbook maintainers"
   },
-  "allowCrossMarketplaceDependenciesOn": [
-    "claude-plugins-official"
-  ],
   "plugins": [
     {
       "name": "playbook",
